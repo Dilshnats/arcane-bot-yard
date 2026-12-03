@@ -617,23 +617,57 @@ function lanesHTML(d) {
   }).join("");
 }
 
+/* A trade in dollars (owner 12-03: the tips said who bought and sold, not how much). An option contract is 100
+   shares, so 1 put at $10.20 cost $1,020. The fee is what is left between the two amounts and the result. */
+const usd = v => money(v, { sign: false, cents: Math.abs(v - Math.round(v)) < 0.005 ? false : undefined });
+function deal(t) {
+  if (!t || !t.n || t.in == null) return null;
+  const w = t.what || "", kind = /\bput\b/i.test(w) ? "put" : /\bcall\b/i.test(w) ? "call" : "contract";
+  const cost = t.n * t.in * 100, sold = t.out != null ? t.n * t.out * 100 : null;
+  const fee = sold != null && t.pnl != null ? Math.round((sold - cost - t.pnl) * 100) / 100 : 0;
+  return { count: plural(t.n, kind), cost, sold, fee: fee >= 0.01 ? fee : 0 };
+}
+const feeNote = x => (x && x.fee ? ` <span class="t">after ${money(x.fee, { sign: false })} fee</span>` : "");
+/* The trade a buy or sell dot belongs to (the same order as pairsFor and the lane bars). */
+function tradeOf(d, mk) {
+  const i = pairsFor(d, mk.b).findIndex(p => (mk.k === "sell" ? p.b : p.a) === mk.m);
+  return i < 0 ? null : tradesOf(d, mk.b)[i] || null;
+}
 function candleTip(G, i) {
   const c = G.C[i];
   let h = `<b>${clock(c[0], G.az)}</b><br>QQQ $${fix2(c[4])}`;
   for (const q of G.G.filter(x => x.i === i)) {
-    const who = q.bots.map(mk => { const b = botById(mk.b); return b ? `<span class="c" style="background:${b.color}"></span>${esc(b.name)}` : ""; }).join(" ");
-    h += `<br>${q.kind === "sell" ? "▼ sold" : "▲ bought"}: ${who}`;
+    const sell = q.kind === "sell";
+    for (const mk of q.bots) {
+      const b = botById(mk.b);
+      if (!b) continue;
+      const t = tradeOf(G.d, mk), x = deal(t);
+      h += `<div>${sell ? "▼" : "▲"} <span class="c" style="background:${b.color}"></span>${esc(b.name)} ${sell ? "sold" : "bought"}`;
+      if (x && !sell) h += ` ${esc(x.count)} for ${usd(x.cost)}`;
+      else if (x && x.sold != null) {
+        h += ` ${esc(x.count)} for ${usd(x.sold)}`;
+        if (t.pnl != null) h += `<div class="r"><b class="${tone(t.pnl)}">${money(t.pnl)}</b>${feeNote(x)}</div>`;
+      }
+      h += "</div>";
+    }
   }
   return h;
 }
 function barTip(d, id, i) {
-  const b = botById(id), p = pairsFor(d, id)[i], t = tradesOf(d, id)[i];
+  const b = botById(id), p = pairsFor(d, id)[i], t = tradesOf(d, id)[i], x = deal(t);
   let h = `<span class="c" style="background:${b.color}"></span><b>${esc(b.name)}</b>`;
-  if (t) {
-    if (t.what) h += `<br>${esc(t.what)}`;
+  if (t && t.what) h += `<br>${esc(t.what)}`;
+  if (x) {
     const v = t.pnl != null ? t.pnl : t.open;
-    h += `<br>${t.n ? esc(t.n) + " × " : ""}$${fix2(t.in)} → ${t.out != null ? "$" + fix2(t.out) : "holding"}`;
-    if (v != null) h += ` · <b class="${tone(v)}">${money(v)}</b>${t.pnl == null ? " so far" : ""}`;
+    h += `<br>▲ ${p ? clock(p.a, d.az) + " · " : ""}bought ${esc(x.count)} for ${usd(x.cost)}`;
+    if (x.sold != null) h += `<br>▼ ${p && p.b != null ? clock(p.b, d.az) + " · " : ""}sold for ${usd(x.sold)}`;
+    else h += `<br>📌 holding`;
+    if (v != null) h += `<br><b class="${tone(v)}">${money(v)}</b>${t.pnl == null ? " so far" : feeNote(x)}`;
+    return h;
+  }
+  if (t) {
+    const v = t.pnl != null ? t.pnl : t.open;
+    if (v != null) h += `<br><b class="${tone(v)}">${money(v)}</b>${t.pnl == null ? " so far" : ""}`;
   }
   if (p) h += `<br><span class="t">${clock(p.a, d.az)} → ${p.b == null ? "now" : clock(p.b, d.az)}</span>`;
   return h;

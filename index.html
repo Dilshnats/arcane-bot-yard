@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="app-version" content="1">
+<meta name="app-version" content="2">
 <title>Arcane Bot Yard</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -185,10 +185,19 @@ section[id]{scroll-margin-top:84px}
 .vault-num span{display:block;font-weight:800;color:var(--ink-soft);font-size:15px;margin-top:4px}
 .vchart{position:relative;min-height:150px}
 .vchart svg{display:block;width:100%;height:auto;overflow:visible}
+.vchart svg.swap{animation:vswap .45s var(--spring)}
+@keyframes vswap{from{opacity:0;transform:translateY(8px)}}
+.safe svg.bot{width:auto;height:82px;margin-inline:auto}
+.vall{margin-left:4px;vertical-align:1px;cursor:pointer;background:var(--blue-soft);box-shadow:2px 2px 0 var(--line);transition:transform .2s var(--spring)}
+.vall:hover{transform:translateY(-1px)}
+.vall:active{transform:translateY(1px);box-shadow:none}
+.vault{scroll-margin-top:92px}
+@media (max-width:860px){.vault{scroll-margin-top:126px}}
 
 .who{padding:10px 12px;display:flex;flex-direction:column;gap:2px;margin-top:18px}
-.who-row{display:grid;grid-template-columns:44px minmax(0,290px) minmax(0,1fr) 124px;grid-template-areas:"av main bar total";align-items:center;column-gap:12px;row-gap:4px;padding:6px 8px;border-radius:14px;transition:background-color .2s}
+.who-row{display:grid;grid-template-columns:44px minmax(0,290px) minmax(0,1fr) 124px;grid-template-areas:"av main bar total";align-items:center;column-gap:12px;row-gap:4px;width:100%;padding:4px 6px;border:2px solid transparent;border-radius:14px;background:none;text-align:left;cursor:pointer;transition:background-color .2s,box-shadow .2s}
 .who-row:hover{background:var(--paper-2)}
+.who-row[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 30%,var(--paper));border-color:var(--line);box-shadow:2px 2px 0 var(--line)}
 .who-av{grid-area:av;width:42px}
 .who-main{grid-area:main;display:flex;flex-direction:column;min-width:0}
 .who-name{font-family:var(--font-display);font-weight:600;font-size:18px;line-height:1.15}
@@ -395,6 +404,6 @@ section[id]{scroll-margin-top:84px}
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p class="loading">This page needs JavaScript.</p></noscript>
-<script src="app.js?v=1" defer></script>
+<script src="app.js?v=2" defer></script>
 </body>
 </html>

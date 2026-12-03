@@ -5,7 +5,7 @@
 const ORDER = ["abraham", "isaac", "jacob", "david", "noah", "levi", "ariel"];
 const OPEN = 570, CLOSE = 960;                 // 9:30 AM and 4:00 PM New York time, in minutes after midnight
 const APP = (document.querySelector('meta[name="app-version"]') || {}).content || "";
-const S = { v: "", day: null, follow: true, geo: null, ro: null, raf: 0, widths: "", tt: 0, allOpen: false };
+const S = { v: "", day: null, follow: true, geo: null, ro: null, raf: 0, widths: "", tt: 0, allOpen: false, vbot: null };
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -221,16 +221,16 @@ function renderAll() {
 
 function renderVault() {
   const y = Y(), all = days(), last = all[all.length - 1];
-  const fin = all.filter(d => !d.live && d.t != null), through = fin.length ? fin[fin.length - 1].label : "";
+  if (S.vbot && !botById(S.vbot)) S.vbot = null;
   const lo = Math.min(0, ...y.bots.map(b => b.total)), hi = Math.max(0, ...y.bots.map(b => b.total)), span = (hi - lo) || 1;
   const zero = (-lo / span) * 100;
   const rows = y.bots.map((b, i) => {
     const left = ((Math.min(0, b.total) - lo) / span) * 100, w = (Math.abs(b.total) / span) * 100;
-    return `<div class="who-row" role="listitem">
+    return `<button type="button" class="who-row" data-b="${esc(b.id)}" aria-pressed="${S.vbot === b.id}" style="--c:${b.color}" title="${esc(b.name)}'s days on the chart">
       <span class="who-av">${robot(b, dayMood(b, last), { head: true })}</span>
       <span class="who-main"><span class="who-name">${esc(b.name)}</span><span class="who-sub" title="put in ${esc(money(b.in, { sign: false }))}, taken out ${esc(money(b.out, { sign: false }))}">▲ ${money(b.in, { sign: false })} · ▼ ${money(b.out, { sign: false })} · ${plural(b.trades, "trade")} · ${b.wins} won</span></span>
       <span class="who-bar" aria-hidden="true"><i style="left:${left.toFixed(2)}%;width:${w.toFixed(2)}%;--c:${b.color};--o:${b.total < 0 ? "right" : "left"};animation-delay:${i * 70}ms"></i><s style="left:${zero.toFixed(2)}%"></s></span>
-      <b class="who-total ${tone(b.total)}">${money(b.total)}</b></div>`;
+      <b class="who-total ${tone(b.total)}">${money(b.total)}</b></button>`;
   }).join("");
   $("#vault").innerHTML = `
   <div class="hero">
@@ -241,31 +241,79 @@ function renderVault() {
       <div class="tags"><span class="chip">🧪 practice money</span><span class="chip">📅 since ${esc(y.since)}</span><span class="chip">🤖 ${y.bots.length} bots</span></div>
     </div>
     <div class="vault sticker rise" style="--i:1">
-      <div class="vault-top"><span class="safe">${SAFE}</span>
-        <div class="vault-num"><b class="${tone(y.vault) === "down" ? "down" : ""}">${money(y.vault, { sign: false })}</b><span>🏦 in the vault · after ${esc(through)}</span></div></div>
+      <div class="vault-top" id="vtop">${vaultTopHTML()}</div>
       <div class="vchart" id="vchart"></div>
     </div>
   </div>
-  <div class="who sticker rise" style="--i:2" role="list" aria-label="What each bot put in the vault">${rows}</div>`;
+  <div class="who sticker rise" style="--i:2" role="group" aria-label="Pick a bot to see only its days on the vault chart">${rows}</div>`;
+  $("#vault").onclick = e => {
+    const r = e.target.closest("button.who-row, button.vall");
+    if (r) pickBot(r.classList.contains("vall") ? null : r.dataset.b);
+  };
 }
 
-/* The vault after each day: a line through the running total, one dot per day (green: the bots made money that day). */
-function drawVault() {
+/* The top of the vault card: the whole vault, or the picked bot's own total. */
+function vaultTopHTML() {
+  const y = Y(), all = days(), last = all[all.length - 1];
+  const fin = all.filter(d => !d.live && d.t != null), through = fin.length ? fin[fin.length - 1].label : "";
+  const b = S.vbot ? botById(S.vbot) : null;
+  if (!b) {
+    return `<span class="safe">${SAFE}</span>
+      <div class="vault-num"><b class="${tone(y.vault) === "down" ? "down" : ""}">${money(y.vault, { sign: false })}</b><span>🏦 in the vault · after ${esc(through)}</span></div>`;
+  }
+  return `<span class="safe">${robot(b, dayMood(b, last))}</span>
+      <div class="vault-num"><b class="${tone(b.total) === "down" ? "down" : ""}">${money(b.total)}</b><span>🤖 ${esc(b.name)} · after ${esc(through)} <button type="button" class="chip vall">🏦 All bots</button></span></div>`;
+}
+
+/* Show one bot's days on the vault chart; null (or the picked bot again) goes back to the whole vault. */
+function pickBot(id) {
+  const was = S.vbot, fromAll = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest(".vall"));
+  S.vbot = id && id !== S.vbot && botById(id) ? id : null;
+  store.set("aby-vbot", S.vbot || "");
+  $$(".who-row").forEach(r => r.setAttribute("aria-pressed", String(r.dataset.b === S.vbot)));
+  const top = $("#vtop");
+  if (top) top.innerHTML = vaultTopHTML();
+  drawVault(true);
+  if (fromAll && was) {                                  // the All button just went away: keep the keyboard on that bot's row
+    const row = $$(".who-row").find(r => r.dataset.b === was);
+    if (row) row.focus({ preventScroll: true });
+  }
+  const card = $(".vault"), bar = $(".topbar");          // keep the number and the chart in sight
+  if (card) {
+    const r = card.getBoundingClientRect(), under = bar ? bar.getBoundingClientRect().bottom : 0;
+    if (r.top < under || r.bottom > innerHeight) card.scrollIntoView({ behavior: smooth(), block: "nearest" });
+  }
+}
+
+/* The vault after each day: a line through the running total, one dot per day (green: the bots made money that day).
+   With a bot picked (S.vbot) it is that bot alone: its own running total, a green or red dot on each day it traded and
+   a small grey dot on days it sat out. */
+function drawVault(anim) {
   const host = $("#vchart");
   if (!host) return;
   const fin = days().filter(d => !d.live && d.t != null);
   if (!fin.length) { host.innerHTML = ""; return; }
+  const b = S.vbot ? botById(S.vbot) : null;
   const W = Math.max(240, Math.round(host.clientWidth || 400)), H = 158, L = 10, R = 12, T = 14, B = 26;
   let run = 0;
-  const pts = fin.map(d => ({ d, run: (run += d.t) }));
+  const pts = fin.map(d => {
+    const v = b ? d.v[b.id] : d.t, traded = !b || d.k[b.id] === "trade";
+    return { d, v, traded, run: (run += v || 0) };
+  });
   const lo = Math.min(0, ...pts.map(p => p.run)), hi = Math.max(0, ...pts.map(p => p.run));
   const X = i => L + (pts.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (pts.length - 1));
   const V = v => T + ((hi - v) / ((hi - lo) || 1)) * (H - T - B);
   const xy = pts.map((p, i) => `${X(i).toFixed(1)},${V(p.run).toFixed(1)}`);
-  const o = [`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="The vault after each day, from ${esc(fin[0].label)} to ${esc(fin[fin.length - 1].label)}: ${esc(money(run, { sign: false }))}">`];
+  const said = b ? `${b.name} after each day` : "The vault after each day";
+  const o = [`<svg${anim ? ' class="swap"' : ""} width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(said)}, from ${esc(fin[0].label)} to ${esc(fin[fin.length - 1].label)}: ${esc(money(run, { sign: !!b }))}">`];
   o.push(`<line class="ch-grid" x1="${L}" x2="${W - R}" y1="${V(0).toFixed(1)}" y2="${V(0).toFixed(1)}" stroke-dasharray="4 4"/>`);
-  o.push(`<path d="M${X(0).toFixed(1)},${V(0).toFixed(1)}L${xy.join("L")}L${X(pts.length - 1).toFixed(1)},${V(0).toFixed(1)}Z" fill="var(--blue-2)" opacity=".42"/>`);
-  o.push(`<polyline points="${xy.join(" ")}" fill="none" stroke="var(--blue-ink)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`);
+  o.push(`<path d="M${X(0).toFixed(1)},${V(0).toFixed(1)}L${xy.join("L")}L${X(pts.length - 1).toFixed(1)},${V(0).toFixed(1)}Z" fill="${b ? b.color : "var(--blue-2)"}" opacity="${b ? ".34" : ".42"}"/>`);
+  if (b) {                                             // the bot's own color, outlined like its robot
+    o.push(`<polyline points="${xy.join(" ")}" fill="none" stroke="var(--line)" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>`);
+    o.push(`<polyline points="${xy.join(" ")}" fill="none" stroke="${b.color}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`);
+  } else {
+    o.push(`<polyline points="${xy.join(" ")}" fill="none" stroke="var(--blue-ink)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`);
+  }
   let wk = "";
   pts.forEach((p, i) => {
     const k = weekKey(p.d.d);
@@ -274,9 +322,10 @@ function drawVault() {
       o.push(`<text class="ch-lbl" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : "middle"}">${esc(shortDate(p.d.d))}</text>`);
     }
   });
+  const R0 = p => (p.traded ? 5.5 : 3.8);
   pts.forEach((p, i) => {
-    const t = tone(p.d.t), f = t === "up" ? "var(--mint)" : t === "down" ? "var(--coral)" : "var(--grey)";
-    o.push(`<circle class="vdot" data-i="${i}" cx="${X(i).toFixed(1)}" cy="${V(p.run).toFixed(1)}" r="5.5" fill="${f}" stroke="var(--line)" stroke-width="2"/>`);
+    const t = p.traded ? tone(p.v) : "none", f = t === "up" ? "var(--mint)" : t === "down" ? "var(--coral)" : "var(--grey)";
+    o.push(`<circle class="vdot" data-i="${i}" cx="${X(i).toFixed(1)}" cy="${V(p.run).toFixed(1)}" r="${R0(p)}" fill="${f}" stroke="var(--line)" stroke-width="2"/>`);
   });
   o.push("</svg>");
   host.innerHTML = o.join("") + `<div class="tip" hidden></div>`;
@@ -287,10 +336,17 @@ function drawVault() {
     pts.forEach((p, i) => { const dd = Math.abs(X(i) - px); if (dd < bd) { bd = dd; bi = i; } });
     return bi;
   };
+  const tipHTML = p => {
+    if (!b) return `<b>${esc(p.d.label)}</b><br><span class="${tone(p.v)}">${money(p.v)}</span> that day<br>🏦 ${money(p.run, { sign: false })}`;
+    const note = p.d.k[b.id] === "none" ? "📴 not running" : laneNote(p.d, b);
+    return `<b>${esc(p.d.label)}</b><br>` +
+      (p.traded ? `<span class="${tone(p.v)}">${money(p.v)}</span> that day<br><span class="t">${esc(note)}</span>` : `<span class="t">${esc(note)}</span>`) +
+      `<br>${esc(b.name)} <span class="${tone(p.run)}">${money(p.run)}</span>`;
+  };
   host.onpointermove = e => {
     const i = nearest(e), p = pts[i];
-    dots.forEach(c => c.setAttribute("r", +c.dataset.i === i ? "8" : "5.5"));
-    tip.innerHTML = `<b>${esc(p.d.label)}</b><br><span class="${tone(p.d.t)}">${money(p.d.t)}</span> that day<br>🏦 ${money(p.run, { sign: false })}`;
+    dots.forEach(c => c.setAttribute("r", +c.dataset.i === i ? "8" : String(R0(pts[+c.dataset.i]))));
+    tip.innerHTML = tipHTML(p);
     tip.hidden = false;
     const tw = tip.offsetWidth, th = tip.offsetHeight;
     let left = X(i) + 14;
@@ -298,7 +354,7 @@ function drawVault() {
     tip.style.left = Math.max(0, left) + "px";
     tip.style.top = Math.max(0, Math.min(H - th, V(p.run) - th / 2)) + "px";
   };
-  host.onpointerleave = () => { tip.hidden = true; dots.forEach(c => c.setAttribute("r", "5.5")); };
+  host.onpointerleave = () => { tip.hidden = true; dots.forEach(c => c.setAttribute("r", String(R0(pts[+c.dataset.i])))); };
   host.onclick = e => { selectDay(pts[nearest(e)].d.d); $("#days").scrollIntoView({ behavior: smooth(), block: "start" }); };
 }
 
@@ -731,6 +787,8 @@ async function boot() {
   S.v = (ver && ver.v) || (Y() && Y().v) || "";
   const saved = store.get("aby-day"), all = (Y() && Y().days) || [];
   if (saved && all.some(d => d.d === saved)) { S.day = saved; S.follow = saved === all[all.length - 1].d; }
+  const vb = store.get("aby-vbot");
+  if (vb && Y() && (Y().bots || []).some(b => b.id === vb)) S.vbot = vb;
   renderAll();
   watchNav();
   document.addEventListener("keydown", e => {

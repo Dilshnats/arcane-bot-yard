@@ -237,7 +237,7 @@ function renderVault() {
     <div class="sign sticker rise">
       <div class="bunting" aria-hidden="true">${"<i></i>".repeat(18)}</div>
       <h1 class="logo">Arcane<br>Bot Yard</h1>
-      <div class="crew">${y.bots.map(b => `<a class="crew-bot" href="#bot-${b.id}">${robot(b, dayMood(b, last))}<span class="crew-name">${esc(b.name)}</span></a>`).join("")}</div>
+      <div class="crew" role="group" aria-label="Pick a bot for the vault chart">${y.bots.map(b => `<button type="button" class="crew-bot" data-b="${esc(b.id)}" aria-pressed="${S.vbot === b.id}" style="--c:${b.color}" title="${esc(b.name)}'s days on the chart">${robot(b, dayMood(b, last))}<span class="crew-name">${esc(b.name)}</span></button>`).join("")}</div>
       <div class="tags"><span class="chip">🧪 practice money</span><span class="chip">📅 since ${esc(y.since)}</span><span class="chip">🤖 ${y.bots.length} bots</span></div>
     </div>
     <div class="vault sticker rise" style="--i:1">
@@ -247,7 +247,7 @@ function renderVault() {
   </div>
   <div class="who sticker rise" style="--i:2" role="group" aria-label="Pick a bot to see only its days on the vault chart">${rows}</div>`;
   $("#vault").onclick = e => {
-    const r = e.target.closest("button.who-row, button.vall");
+    const r = e.target.closest("button.who-row, button.crew-bot, button.vall");
     if (r) pickBot(r.classList.contains("vall") ? null : r.dataset.b);
   };
 }
@@ -259,7 +259,7 @@ function vaultTopHTML() {
   const b = S.vbot ? botById(S.vbot) : null;
   if (!b) {
     return `<span class="safe">${SAFE}</span>
-      <div class="vault-num"><b class="${tone(y.vault) === "down" ? "down" : ""}">${money(y.vault, { sign: false })}</b><span>🏦 in the vault · after ${esc(through)}</span></div>`;
+      <div class="vault-num"><b class="${tone(y.vault) === "down" ? "down" : ""}">${money(y.vault, { sign: false })}</b><span>🏦 in the vault · after ${esc(through)} <span class="chip vhint">👆 tap a bot</span></span></div>`;
   }
   return `<span class="safe">${robot(b, dayMood(b, last))}</span>
       <div class="vault-num"><b class="${tone(b.total) === "down" ? "down" : ""}">${money(b.total)}</b><span>🤖 ${esc(b.name)} · after ${esc(through)} <button type="button" class="chip vall">🏦 All bots</button></span></div>`;
@@ -270,7 +270,7 @@ function pickBot(id) {
   const was = S.vbot, fromAll = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest(".vall"));
   S.vbot = id && id !== S.vbot && botById(id) ? id : null;
   store.set("aby-vbot", S.vbot || "");
-  $$(".who-row").forEach(r => r.setAttribute("aria-pressed", String(r.dataset.b === S.vbot)));
+  $$(".who-row, .crew-bot").forEach(r => r.setAttribute("aria-pressed", String(r.dataset.b === S.vbot)));
   const top = $("#vtop");
   if (top) top.innerHTML = vaultTopHTML();
   drawVault(true);

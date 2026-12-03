@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="app-version" content="2">
+<meta name="app-version" content="3">
 <title>Arcane Bot Yard</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -165,9 +165,11 @@ section[id]{scroll-margin-top:84px}
 .logo{font-family:var(--font-logo);font-weight:400;font-size:clamp(44px,7vw,76px);line-height:.95;margin:0;color:var(--blue);letter-spacing:.5px;
   text-shadow:-2.5px -2.5px 0 var(--line),0 -2.5px 0 var(--line),2.5px -2.5px 0 var(--line),2.5px 0 0 var(--line),2.5px 2.5px 0 var(--line),0 2.5px 0 var(--line),-2.5px 2.5px 0 var(--line),-2.5px 0 0 var(--line),6px 6px 0 var(--line)}
 .crew{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:4px 8px}
-.crew-bot{display:flex;flex-direction:column;align-items:center;width:70px;text-decoration:none;color:inherit;transition:transform .3s var(--spring)}
+.crew-bot{display:flex;flex-direction:column;align-items:center;width:70px;padding:0;border:0;background:none;text-decoration:none;color:inherit;cursor:pointer;transition:transform .3s var(--spring)}
 .crew-bot:hover{transform:translateY(-6px) rotate(-4deg)}
-.crew-name{font-family:var(--font-display);font-weight:600;font-size:13px;line-height:1.2}
+.crew-bot[aria-pressed="true"]{transform:translateY(-6px)}
+.crew-name{font-family:var(--font-display);font-weight:600;font-size:13px;line-height:1.2;padding:0 6px;border:2px solid transparent;border-radius:999px}
+.crew-bot[aria-pressed="true"] .crew-name{background:var(--c);color:var(--on-accent);border-color:var(--line)}
 .tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 @media (max-width:480px){.crew-bot{width:56px}.crew-name{font-size:12px}}
 
@@ -191,6 +193,7 @@ section[id]{scroll-margin-top:84px}
 .vall{margin-left:4px;vertical-align:1px;cursor:pointer;background:var(--blue-soft);box-shadow:2px 2px 0 var(--line);transition:transform .2s var(--spring)}
 .vall:hover{transform:translateY(-1px)}
 .vall:active{transform:translateY(1px);box-shadow:none}
+.vault-num .vhint{display:inline-flex;margin:0 0 0 4px;vertical-align:1px;font-size:13px;border-style:dashed;color:var(--ink-soft);background:transparent}
 .vault{scroll-margin-top:92px}
 @media (max-width:860px){.vault{scroll-margin-top:126px}}
 
@@ -404,6 +407,6 @@ section[id]{scroll-margin-top:84px}
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p class="loading">This page needs JavaScript.</p></noscript>
-<script src="app.js?v=2" defer></script>
+<script src="app.js?v=3" defer></script>
 </body>
 </html>

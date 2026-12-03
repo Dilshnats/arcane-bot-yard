@@ -5,7 +5,7 @@
 const ORDER = ["abraham", "isaac", "jacob", "david", "noah", "levi", "ariel"];
 const OPEN = 570, CLOSE = 960;                 // 9:30 AM and 4:00 PM New York time, in minutes after midnight
 const APP = (document.querySelector('meta[name="app-version"]') || {}).content || "";
-const S = { v: "", day: null, follow: true, geo: null, ro: null, raf: 0, widths: "", tt: 0, allOpen: false, vbot: null };
+const S = { v: "", day: null, follow: true, geo: null, ro: null, raf: 0, widths: "", tt: 0, allOpen: false, vbot: null, dbot: null, animDay: false };
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -359,15 +359,19 @@ function drawVault(anim) {
 }
 
 /* ---------------------------------------------------------------- days */
+/* The day buttons: green or red by all bots' result that day, or by the picked bot's (grey when it sat out). */
 function stripHTML() {
   const all = days(), have = new Map(all.map(d => [d.d, d])), last = all[all.length - 1].d;
   const weeks = Array.from(new Set(all.map(d => weekKey(d.d))));
+  const b = S.dbot ? botById(S.dbot) : null;
   return weeks.map(w => {
     const t0 = Date.parse(w + "T00:00:00Z");
     const cells = [0, 1, 2, 3, 4].map(i => {
       const ds = new Date(t0 + i * 864e5).toISOString().slice(0, 10), d = have.get(ds), wd = "MTWTF"[i], dn = +ds.slice(8);
       if (!d) return `<span class="dd gap" title="${ds > last ? "coming up" : "market closed"}" aria-hidden="true"><span class="dw">${wd}</span><span class="dn">${dn}</span></span>`;
-      const t = dayTotal(d), cls = d.live ? "live" : tone(t.v), said = d.live ? "live now" : money(t.v);
+      const t = b ? payOf(d, b.id) : dayTotal(d), traded = !b || d.live || d.k[b.id] === "trade";
+      const cls = d.live ? "live" : traded ? tone(t.v) : "none";
+      const said = (d.live ? "live now" : traded ? money(t.v) : laneNote(d, b)) + (b ? ` · ${b.name}` : "");
       return `<button type="button" class="dd ${cls}" data-d="${d.d}" aria-pressed="false" aria-label="${esc(d.label)}: ${esc(said)}" title="${esc(d.label)} · ${esc(said)}"><span class="dw">${wd}</span><span class="dn">${dn}</span><span class="dt"></span></button>`;
     }).join("");
     return `<div class="week"><span class="week-lbl">${esc(shortDate(w))}</span><div class="week-days">${cells}</div></div>`;
@@ -397,7 +401,25 @@ function renderDaysShell() {
     const tr = e.target.closest("tr[data-d]");
     if (tr) { selectDay(tr.dataset.d); $("#board").scrollIntoView({ behavior: smooth(), block: "start" }); }
   };
+  $("#lanes").onclick = e => { const l = e.target.closest("button.lane"); if (l) pickDayBot(l.dataset.b); };
+  $("#day-title").onclick = e => { if (e.target.closest(".dall")) pickDayBot(null); };
   setupBoardHover();
+}
+
+/* Show one bot's trades on the day chart and its results on the day buttons; null (or the picked bot again) goes back
+   to all bots. */
+function pickDayBot(id) {
+  const was = S.dbot, a = document.activeElement, fromAll = !!(a && a.closest && a.closest(".dall"));
+  S.dbot = id && id !== S.dbot && botById(id) ? id : null;
+  store.set("aby-dbot", S.dbot || "");
+  $("#strip").innerHTML = stripHTML();
+  S.animDay = true;
+  renderDay(fromAll && was ? was : null);
+  const board = $("#board"), cb = $("#chart-box"), bar = $(".topbar");    // keep the title and the chart in sight
+  if (board && cb) {
+    const r = cb.getBoundingClientRect(), under = bar ? bar.getBoundingClientRect().bottom : 0;
+    if (r.top < under || r.bottom > innerHeight) board.scrollIntoView({ behavior: smooth(), block: "start" });
+  }
 }
 
 function selectDay(ds) {
@@ -413,16 +435,35 @@ function step(n) {
   if (i >= 0 && j >= 0 && j < all.length) selectDay(all[j].d);
 }
 
-function renderDay() {
+function renderDay(focusB) {
   const all = days(), d = all.find(x => x.d === S.day) || all[all.length - 1], i = all.indexOf(d);
-  const t = dayTotal(d);
-  $("#day-title").innerHTML = `<span class="dt-day">${esc(d.label)}</span><span class="dt-row">${d.live ? `<span class="pill"><span class="dot"></span>${Y().live ? "live" : "today"}</span>` : ""}<span class="dt-total ${tone(t.v)}">${t.v == null ? (d.live ? "no trades yet" : "—") : money(t.v)}</span><span class="dt-sub">${d.live ? "all bots so far" : "all bots"}</span></span>`;
+  const ae = document.activeElement, fl = ae && ae.closest ? ae.closest("#lanes .lane") : null;
+  const keep = focusB || (fl ? fl.dataset.b : null);   // the lanes are redrawn below: keep the keyboard on the same bot
+  if (S.dbot && !botById(S.dbot)) S.dbot = null;
+  const b = S.dbot ? botById(S.dbot) : null;
+  let total, sub;
+  if (b && !d.live && d.k[b.id] !== "trade") {
+    const v = d.v[b.id];
+    total = `<span class="dt-total ${v == null ? "none" : "flat"}">${v == null ? "—" : "$0"}</span>`;
+    sub = `${esc(b.name)} · ${esc(d.k[b.id] === "none" ? "📴 not running" : laneNote(d, b))}`;
+  } else {
+    const t = b ? payOf(d, b.id) : dayTotal(d);
+    total = `<span class="dt-total ${tone(t.v)}">${t.v == null ? (d.live ? (b ? "no trade yet" : "no trades yet") : "—") : money(t.v)}</span>`;
+    sub = b ? esc(b.name) + (d.live ? " so far" : "") : d.live ? "all bots so far" : "all bots";
+  }
+  const ctl = b ? `<button type="button" class="chip vall dall">🤖 All bots</button>` : `<span class="chip vhint">👆 tap a bot</span>`;
+  $("#day-title").innerHTML = `<span class="dt-day">${esc(d.label)}</span><span class="dt-row">${d.live ? `<span class="pill"><span class="dot"></span>${Y().live ? "live" : "today"}</span>` : ""}${total}<span class="dt-sub">${sub}</span>${ctl}</span>`;
   $("#prev").disabled = i <= 0;
   $("#next").disabled = i >= all.length - 1;
-  $$("#strip .dd[data-d]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.d === d.d)));
+  $$("#strip .dd[data-d]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.d === d.d)));
   $$("#alltable tbody tr").forEach(tr => tr.classList.toggle("on", tr.dataset.d === d.d));
   drawChart(d);
   $("#lanes").innerHTML = lanesHTML(d);
+  $("#lanes").classList.toggle("picking", !!b);
+  if (keep) {
+    const n = $$("#lanes .lane").find(x => x.dataset.b === keep);
+    if (n) n.focus({ preventScroll: true });
+  }
   const y = Y();
   $("#key").innerHTML = `<span><i class="k-buy"></i>buy</span><span><i class="k-sell"></i>sell</span><span><i class="k-hold"></i>holding</span>` +
     `<span><i class="k-range"></i>morning range</span><span><i class="k-look"></i>bots look ${esc(shortClock(y.first_check, d.az))}–${esc(shortClock(y.last_check, d.az))}</span>` +
@@ -438,9 +479,10 @@ function geom() {
 }
 
 /* QQQ in 5-minute candles, the morning range, and every buy (filled dot) and sell (ring) with the bot's letter.
-   Dots that would sit on top of each other move down (buys) or up (sells) a row. */
+   Dots that would sit on top of each other move down (buys) or up (sells) a row. With a bot picked (S.dbot), only its
+   buys and sells, and its time in each trade shaded in its color. */
 function drawChart(d) {
-  const box = $("#chart-box"), g = geom(), ch = chartOf(d), y = Y();
+  const box = $("#chart-box"), g = geom(), ch = chartOf(d), y = Y(), pick = S.dbot ? botById(S.dbot) : null;
   $("#board").style.setProperty("--gl", g.gl + "px");
   $("#board").style.setProperty("--gr", g.gr + "px");
   if (!ch) { box.innerHTML = `<div class="nochart">📭 no chart for this day</div>`; S.geo = null; return; }
@@ -455,13 +497,13 @@ function drawChart(d) {
     C.forEach((c, i) => { const dd = Math.abs(c[0] - k); if (dd < bd) { bd = dd; bi = i; } });
     return bi;
   };
-  const groups = new Map();
-  for (const mk of ch.marks || []) {
+  const groups = new Map(), marks = (ch.marks || []).filter(mk => !pick || mk.b === pick.id);
+  for (const mk of marks) {
     const i = candleOf(mk.m), kind = mk.k === "sell" ? "sell" : "buy", key = kind + i;
     if (!groups.has(key)) groups.set(key, { kind, i, bots: [] });
     groups.get(key).bots.push(mk);
   }
-  const G = Array.from(groups.values()), rows = { buy: 0, sell: 0 };
+  const G = Array.from(groups.values()), rows = { buy: 0, sell: 0 }, maxRows = g.narrow ? 2 : 3;
   for (const kind of ["buy", "sell"]) {
     const ends = [];
     G.filter(q => q.kind === kind).sort((a, b) => a.i - b.i).forEach(q => {
@@ -471,6 +513,10 @@ function drawChart(d) {
       const left = q.cx - q.w / 2;
       let r = 0;
       while (r < ends.length && ends[r] + 3 > left) r++;
+      if (r >= maxRows) {                              // a busy day: overlap in the emptiest row, keep the candles roomy
+        r = 0;
+        for (let k = 1; k < maxRows; k++) if (ends[k] < ends[r]) r = k;
+      }
       ends[r] = left + q.w;
       q.row = r;
       rows[kind] = Math.max(rows[kind], r + 1);
@@ -483,8 +529,10 @@ function drawChart(d) {
   const span = hi - lo || 1;
   const top = 10 + rows.sell * rowH, bottom = g.H - axisH - lookH - 8 - rows.buy * rowH;
   const yS = p => top + ((hi - p) / span) * (bottom - top);
-  const buys = (ch.marks || []).filter(m => m.k !== "sell").length, sells = (ch.marks || []).length - buys;
-  const o = [`<svg width="${g.W}" height="${g.H}" viewBox="0 0 ${g.W} ${g.H}" role="img" aria-label="QQQ on ${esc(d.label)}, with ${buys} buy${buys === 1 ? "" : "s"} and ${sells} sell${sells === 1 ? "" : "s"} by the bots">`];
+  const buys = marks.filter(m => m.k !== "sell").length, sells = marks.length - buys;
+  const anim = S.animDay;
+  S.animDay = false;
+  const o = [`<svg${anim ? ' class="swap"' : ""} width="${g.W}" height="${g.H}" viewBox="0 0 ${g.W} ${g.H}" role="img" aria-label="QQQ on ${esc(d.label)}, with ${buys} buy${buys === 1 ? "" : "s"} and ${sells} sell${sells === 1 ? "" : "s"} by ${pick ? esc(pick.name) : "the bots"}">`];
   const stepP = niceStep(span, g.narrow ? 3 : 4);
   const dec = Math.abs(stepP - Math.round(stepP)) < 1e-9 ? 0 : Math.abs(stepP * 10 - Math.round(stepP * 10)) < 1e-9 ? 1 : 2;
   for (let p = Math.ceil(lo / stepP) * stepP; p <= hi + 1e-9; p += stepP) {
@@ -496,6 +544,13 @@ function drawChart(d) {
     o.push(`<rect class="ch-form" x="${X(OPEN).toFixed(1)}" y="${y1.toFixed(1)}" width="${(X(585) - X(OPEN)).toFixed(1)}" height="${h}"/>`);
     o.push(`<rect class="ch-band" x="${X(585).toFixed(1)}" y="${y1.toFixed(1)}" width="${(X(CLOSE) - X(585)).toFixed(1)}" height="${h}"/>`);
     for (const yy of [y1, y2]) o.push(`<line class="ch-bandline" x1="${X(OPEN).toFixed(1)}" x2="${X(CLOSE).toFixed(1)}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}"/>`);
+  }
+  if (pick) {                                          // the picked bot's time in each trade
+    const end = lastMinute(d);
+    for (const p of pairsFor(d, pick.id)) {
+      const x1 = X(Math.max(p.a, OPEN)), x2 = X(Math.min(p.b == null ? end : p.b, CLOSE));
+      o.push(`<rect class="ch-hold" x="${x1.toFixed(1)}" y="${(top - 4).toFixed(1)}" width="${Math.max(2, x2 - x1).toFixed(1)}" height="${(bottom - top + 8).toFixed(1)}" rx="6" fill="${pick.color}"/>`);
+    }
   }
   const fc = y.first_check || 600, lc = y.last_check || 840, te = y.time_exit || 945;
   o.push(`<rect class="ch-look" x="${X(fc).toFixed(1)}" y="${g.H - axisH - lookH + 2}" width="${(X(lc) - X(fc)).toFixed(1)}" height="7" rx="3.5"/>`);
@@ -536,7 +591,8 @@ function drawChart(d) {
     o.push(`<text class="ch-lbl" x="4" y="14">QQQ</text>`);
   }
   o.push("</svg>");
-  box.innerHTML = o.join("");
+  const noTimes = pick && !d.live && d.k[pick.id] === "trade" && !marks.length;   // traded, but no buy/sell times kept
+  box.innerHTML = o.join("") + (noTimes ? `<div class="ch-note">🕒 no trade times saved</div>` : "");
   S.geo = { g, C, X, az, d, G };
 }
 
@@ -555,9 +611,9 @@ function lanesHTML(d) {
     if (pay.v == null) payHTML = `<b class="pay none">—</b>`;
     else if (!d.live && k !== "trade" && Math.abs(pay.v) < 0.005) payHTML = `<b class="pay flat">$0</b>`;
     else payHTML = `<b class="pay ${tone(pay.v)}">${money(pay.v)}${pay.open ? "<small>open</small>" : ""}</b>`;
-    return `<div class="lane ${esc(cls)}" role="group" aria-label="${esc(b.name)}: ${esc(pay.v == null ? laneNote(d, b) : money(pay.v))}">` +
+    return `<button type="button" class="lane ${esc(cls)}" data-b="${esc(b.id)}" aria-pressed="${S.dbot === b.id}" style="--c:${b.color}" aria-label="${esc(b.name)}: ${esc(pay.v == null ? laneNote(d, b) : money(pay.v))}">` +
       `<span class="lane-who"><span class="lane-av">${robot(b, dayMood(b, d), { head: true })}<span class="lane-em" aria-hidden="true">${esc(b.emblem)}</span></span><span class="lane-name">${esc(b.name)}</span></span>` +
-      `<span class="track">${bars || `<span class="note">${esc(laneNote(d, b))}</span>`}</span>${payHTML}</div>`;
+      `<span class="track">${bars || `<span class="note">${esc(laneNote(d, b))}</span>`}</span>${payHTML}</button>`;
   }).join("");
 }
 
@@ -787,8 +843,9 @@ async function boot() {
   S.v = (ver && ver.v) || (Y() && Y().v) || "";
   const saved = store.get("aby-day"), all = (Y() && Y().days) || [];
   if (saved && all.some(d => d.d === saved)) { S.day = saved; S.follow = saved === all[all.length - 1].d; }
-  const vb = store.get("aby-vbot");
-  if (vb && Y() && (Y().bots || []).some(b => b.id === vb)) S.vbot = vb;
+  const vb = store.get("aby-vbot"), db = store.get("aby-dbot"), ids = ((Y() && Y().bots) || []).map(b => b.id);
+  if (vb && ids.includes(vb)) S.vbot = vb;
+  if (db && ids.includes(db)) S.dbot = db;
   renderAll();
   watchNav();
   document.addEventListener("keydown", e => {

@@ -2,7 +2,7 @@
 /* Arcane Bot Yard: draws window.YARD from data/yard.js, which the yard's exporter writes. Practice money only.
    The page reads nothing but this site's own files: version.json (checked every minute) and data/yard.js. */
 
-const ORDER = ["abraham", "isaac", "jacob", "david", "noah", "levi", "ariel"];
+const ORDER = ["abraham", "isaac", "jacob", "david", "noah", "levi", "joseph"];
 const OPEN = 570, CLOSE = 960;                 // 9:30 AM and 4:00 PM New York time, in minutes after midnight
 const APP = (document.querySelector('meta[name="app-version"]') || {}).content || "";
 const S = { v: "", day: null, follow: true, geo: null, ro: null, raf: 0, widths: "", tt: 0, allOpen: false, vbot: null, dbot: null, animDay: false };
@@ -52,7 +52,8 @@ function niceStep(span, n) {
 }
 
 /* ---------------------------------------------------------------- the robots */
-const DELAY = { abraham: 0, isaac: -0.6, jacob: -1.2, david: -1.8, noah: -2.4, levi: -3.0, ariel: -3.6 };
+const DELAY = { abraham: 0, isaac: -0.6, jacob: -1.2, david: -1.8, noah: -2.4, levi: -3.0, joseph: -3.6 };
+const COAT = ["var(--coral)", "var(--butter)", "var(--mint)", "var(--blue)", "var(--lilac)"];   // Joseph's colors
 const LN = 'stroke="var(--line)" stroke-linejoin="round" stroke-linecap="round"';
 const GL = 'stroke="var(--glow)" stroke-linecap="round" stroke-linejoin="round" fill="none"';
 
@@ -71,8 +72,8 @@ function face(m) {
 }
 
 /* One cartoon robot in the bot's own color. Each has a look: Abraham a bow tie, Isaac two antennas, Jacob headphones,
-   David a cap, Noah a sailor hat, Levi a coin on his antenna, Ariel a lightning bolt. Moods: happy, sad, sleepy, off,
-   meh (skipped), hold (holding a trade), wait (watching), idle. */
+   David a cap, Noah a sailor hat, Levi a coin on his antenna, Joseph a hat and a coat of many colors. Moods: happy,
+   sad, sleepy, off, meh (skipped), hold (holding a trade), wait (watching), idle. */
 function robot(b, mood, o) {
   o = o || {};
   const id = b.id, c = b.color, head = !!o.head, em = String(b.emblem || "");
@@ -84,14 +85,15 @@ function robot(b, mood, o) {
       ? `<g class="wave"><path d="M75 81q9-2 11-13" fill="none" ${LN} stroke-width="3.2"/><circle cx="86.5" cy="66" r="4.3" fill="${c}" ${LN} stroke-width="2.3"/></g>`
       : `<path d="M75 81q9 3 11 12" fill="none" ${LN} stroke-width="3.2"/><circle cx="86.5" cy="94" r="4.3" fill="${c}" ${LN} stroke-width="2.3"/>`);
     p.push(`<rect x="24" y="73" width="52" height="29" rx="12" fill="${c}" ${LN} stroke-width="3"/>`);
+    if (id === "joseph") {                             // stripes, shorter at the round ends
+      p.push([27.5, 33, 38.5, 56.5, 62, 67.5].map((x, i) => `<path d="M${x + 2.5} ${i % 5 ? 76 : 80}v${i % 5 ? 23 : 15}" stroke="${COAT[[0, 1, 2, 3, 4, 0][i]]}" stroke-width="5.5"/>`).join(""));
+    }
     p.push(`<circle cx="50" cy="87.5" r="9.5" fill="var(--paper)" ${LN} stroke-width="2.3"/><text class="em" x="50" y="88.2" text-anchor="middle" dominant-baseline="central" font-size="${em.length > 1 ? 8.5 : 11}">${esc(em)}</text>`);
     p.push(`<rect x="43" y="65" width="14" height="10" rx="2" fill="var(--metal)" ${LN} stroke-width="2.4"/>`);
   }
   if (id === "isaac") {
     p.push(`<path d="M40 23 34 11M60 23l6-12" fill="none" ${LN} stroke-width="3"/><circle class="bulb" cx="33.5" cy="8.5" r="5" fill="${c}" ${LN} stroke-width="2.4"/><circle class="bulb" cx="66.5" cy="8.5" r="5" fill="${c}" ${LN} stroke-width="2.4" style="animation-delay:-1.2s"/>`);
-  } else if (id === "ariel") {
-    p.push(`<path class="bulb" d="M54 0 41 14h8l-5 10 15-15h-8l5-9z" fill="var(--butter)" ${LN} stroke-width="2.2"/>`);
-  } else if (id !== "noah" && id !== "david") {
+  } else if (id !== "noah" && id !== "david" && id !== "joseph") {
     const coin = id === "levi";
     p.push(`<path d="M50 23V13" ${LN} stroke-width="3"/><circle class="bulb" cx="50" cy="8.5" r="${coin ? 6.5 : 5.5}" fill="${coin ? "var(--butter)" : c}" ${LN} stroke-width="2.4"/>` +
       (coin ? `<circle cx="50" cy="8.5" r="3" fill="none" stroke="var(--line)" stroke-width="1.5" opacity=".6"/>` : ""));
@@ -112,6 +114,11 @@ function robot(b, mood, o) {
   }
   if (id === "noah") {
     p.push(`<path d="M32 23q0-13 18-13t18 13z" fill="#FFFFFF" ${LN} stroke-width="2.6"/><rect x="27" y="19.5" width="46" height="8" rx="4" fill="#FFFFFF" ${LN} stroke-width="2.6"/><path d="M31 23.5h38" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>`);
+  }
+  if (id === "joseph") {
+    p.push(`<path d="M22 25C22 3 78 3 78 25z" fill="${COAT[0]}" ${LN} stroke-width="2.6"/>` +
+      [[28, 8.6], [34, 12.2], [40, 15.8]].map(([x, y], i) => `<path d="M${x} 25C${x} ${y} ${100 - x} ${y} ${100 - x} 25z" fill="${COAT[i + 1]}"/>`).join("") +
+      `<rect x="17.5" y="21" width="65" height="8" rx="4" fill="${COAT[4]}" ${LN} stroke-width="2.6"/><circle class="bulb" cx="50" cy="5.5" r="4.6" fill="${COAT[1]}" ${LN} stroke-width="2.2"/>`);
   }
   if (!head && id === "abraham") {
     p.push(`<path d="M50 70.5 39 65v11zM50 70.5 61 65v11z" fill="var(--coral)" ${LN} stroke-width="2"/><circle cx="50" cy="70.5" r="3" fill="var(--coral)" ${LN} stroke-width="2"/>`);
@@ -138,6 +145,8 @@ const KIND_IC = { holding: "📌", buying: "⏳", selling: "⏳", sold: "✅", s
 const chartOf = d => (d && d.chart && d.chart.c && d.chart.c.length ? d.chart : null);
 const lastMinute = d => { const ch = chartOf(d); return ch ? ch.c[ch.c.length - 1][0] + 5 : CLOSE; };
 const tradesOf = (d, id) => { const ch = chartOf(d); return ch ? (ch.trades || []).filter(t => t.b === id) : []; };
+/* The QQQ a bot owns all day (Joseph), beside his trades: his day is the two added together. */
+const ownOf = (d, id) => { const ch = chartOf(d); return (ch && ch.own && ch.own[id]) || null; };
 
 function livePay(d, id) {
   let v = null, open = false;
@@ -145,6 +154,8 @@ function livePay(d, id) {
     if (t.pnl != null) v = (v || 0) + t.pnl;
     else if (t.open != null) { v = (v || 0) + t.open; open = true; }
   }
+  const o = ownOf(d, id);
+  if (o) { v = (v || 0) + (o.pnl != null ? o.pnl : o.open || 0); open = open || o.pnl == null; }
   return { v, open };
 }
 const payOf = (d, id) => (d.live ? livePay(d, id) : { v: d.v[id], open: false });
@@ -182,7 +193,7 @@ function laneNote(d, b) {
       sold: "✅ sold", holding: "📌 holding", buying: "⏳ buying", selling: "⏳ selling" })[n.kind] || "👀 watching";
   }
   const k = d.k[b.id], n = d.n[b.id] || "";
-  if (k === "trade") return "🎟️ " + n;
+  if (k === "trade") return (/^just held/.test(n) ? "📈 " : "🎟️ ") + n;
   if (k === "pricey") return "💸 " + (n || "too pricey");
   if (k === "skip") return "⏭️ " + (n || "skipped");
   return ({ sleep: "💤 no signal", off: "⏸ stopped", wait: "⏳ settling" })[k] || "—";
@@ -190,7 +201,14 @@ function laneNote(d, b) {
 function pairsFor(d, id) {
   const ch = chartOf(d);
   if (!ch) return [];
-  const ms = (ch.marks || []).filter(m => m.b === id).sort((a, b) => a.m - b.m), out = [];
+  const ms = (ch.marks || []).filter(m => m.b === id && !m.own).sort((a, b) => a.m - b.m), out = [];
+  if (ms.length && ms[0].t != null) {                  // Joseph's marks say which trade they start or end
+    for (const m of ms) {
+      const p = out[m.t] || (out[m.t] = { a: OPEN, b: d.live ? null : CLOSE });
+      if (m.e) p.b = m.m; else p.a = m.m;
+    }
+    return out;
+  }
   let a = null;
   for (const m of ms) {
     if (m.k === "buy") { if (a != null) out.push({ a, b: m.m }); a = m.m; }
@@ -245,7 +263,7 @@ function renderVault() {
       <div class="vchart" id="vchart"></div>
     </div>
   </div>
-  <div class="who sticker rise" style="--i:2" role="group" aria-label="Pick a bot to see only its days on the vault chart">${rows}</div>`;
+  <div class="who sticker rise" style="--i:2" role="group" aria-label="Pick a bot to see only its days on the vault chart">${rows}${y.left ? `<div class="who-left">👋 ${esc(y.left.name)} left ${esc(y.left.day)} · his ${money(y.left.usd)} is out of the vault</div>` : ""}</div>`;
   $("#vault").onclick = e => {
     const r = e.target.closest("button.who-row, button.crew-bot, button.vall");
     if (r) pickBot(r.classList.contains("vall") ? null : r.dataset.b);
@@ -467,7 +485,9 @@ function renderDay(focusB) {
   const y = Y();
   $("#key").innerHTML = `<span><i class="k-buy"></i>buy</span><span><i class="k-sell"></i>sell</span><span><i class="k-hold"></i>holding</span>` +
     `<span><i class="k-range"></i>morning range</span><span><i class="k-look"></i>bots look ${esc(shortClock(y.first_check, d.az))}–${esc(shortClock(y.last_check, d.az))}</span>` +
-    `<span><i class="k-exit"></i>sell by ${esc(clock(y.time_exit, d.az))}</span><span>🕒 Arizona time</span>`;
+    `<span><i class="k-exit"></i>sell by ${esc(clock(y.time_exit, d.az))}</span>` +
+    y.bots.filter(x => ownOf(d, x.id)).map(x => `<span><i class="k-own" style="--c:${x.color}"></i>${esc(x.name)} owns QQQ</span><span><i class="k-out" style="--c:${x.color}"></i>steps out</span>`).join("") +
+    `<span>🕒 Arizona time</span>`;
   $("#tip").hidden = true;
   $("#xhair").hidden = true;
 }
@@ -565,15 +585,23 @@ function drawChart(d) {
     const c = C[C.length - 1];
     o.push(`<circle class="ch-now" cx="${X(c[0] + 5).toFixed(1)}" cy="${yS(c[4]).toFixed(1)}" r="5"/>`);
   }
-  for (const q of G) {
-    const c = C[q.i], sell = q.kind === "sell", edge = sell ? yS(c[2]) : yS(c[3]);
-    const cy = sell ? edge - 6 - R - q.row * rowH : edge + 6 + R + q.row * rowH;
+  const placed = { buy: [], sell: [] };
+  for (const q of G.sort((a, b) => a.i - b.i)) {
+    const c = C[q.i], sell = q.kind === "sell", dir = sell ? -1 : 1, edge = sell ? yS(c[2]) : yS(c[3]);
+    let cy = edge + dir * (6 + R + q.row * rowH);
+    const hit = y => placed[q.kind].some(p => Math.abs(p.cx - q.cx) < (p.w + q.w) / 2 + 1 && Math.abs(p.cy - y) < 2 * R + 1);
+    for (let y = cy; hit(y); cy = y) {                 // the next candle's dots can still be in the way: step clear of them
+      y += dir * 3;
+      if (sell ? y < R + 2 : y > g.H - axisH - lookH - R) break;
+    }
+    q.cy = cy;
+    placed[q.kind].push(q);
     o.push(`<line class="ch-stem" x1="${q.cx.toFixed(1)}" x2="${q.cx.toFixed(1)}" y1="${edge.toFixed(1)}" y2="${(sell ? cy + R : cy - R).toFixed(1)}"/>`);
     q.bots.forEach((mk, j) => {
       const b = botById(mk.b) || { color: "var(--grey)", emblem: "?" }, x = (q.cx - q.w / 2 + R + j * (2 * R + 2)).toFixed(1), em = String(b.emblem || "");
       const fs = (em.length > 1 ? R * 0.95 : R * 1.3).toFixed(1);
       o.push(sell
-        ? `<circle class="pin-o" cx="${x}" cy="${cy.toFixed(1)}" r="${R}"/><circle cx="${x}" cy="${cy.toFixed(1)}" r="${(R - 2.4).toFixed(1)}" fill="none" stroke="${b.color}" stroke-width="3"/>`
+        ? `<circle class="pin-o" cx="${x}" cy="${cy.toFixed(1)}" r="${R}"/><circle cx="${x}" cy="${cy.toFixed(1)}" r="${(R - (em.length > 1 ? 1.7 : 2.4)).toFixed(1)}" fill="none" stroke="${b.color}" stroke-width="${em.length > 1 ? 1.8 : 3}"/>`
         : `<circle class="pin" cx="${x}" cy="${cy.toFixed(1)}" r="${R}" fill="${b.color}"/>`);
       o.push(`<text class="pin-t${sell ? " s" : ""}" x="${x}" y="${(cy + 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${fs}">${esc(em)}</text>`);
     });
@@ -591,7 +619,7 @@ function drawChart(d) {
     o.push(`<text class="ch-lbl" x="4" y="14">QQQ</text>`);
   }
   o.push("</svg>");
-  const noTimes = pick && !d.live && d.k[pick.id] === "trade" && !marks.length;   // traded, but no buy/sell times kept
+  const noTimes = pick && !d.live && d.k[pick.id] === "trade" && !marks.length && !ownOf(d, pick.id);   // traded, no times kept
   box.innerHTML = o.join("") + (noTimes ? `<div class="ch-note">🕒 no trade times saved</div>` : "");
   S.geo = { g, C, X, az, d, G };
 }
@@ -602,9 +630,10 @@ function lanesHTML(d) {
   return Y().bots.map(b => {
     const pr = pairsFor(d, b.id), k = d.live ? ((b.now || {}).kind || "") : d.k[b.id] || "";
     const cls = d.live ? (k === "stopped" || k === "offline" ? "off" : "") : k;
-    const bars = pr.map((p, i) => {
-      const a = pct(p.a), z = pct(p.b == null ? end : p.b);
-      return `<span class="bar${p.b == null ? " open" : ""}" style="left:${a.toFixed(2)}%;width:${Math.max(z - a, 0.8).toFixed(2)}%;--c:${b.color}" data-b="${b.id}" data-i="${i}"></span>`;
+    const own = ownOf(d, b.id), ts = tradesOf(d, b.id);
+    const bars = (own ? `<span class="bar own" style="left:0;width:${pct(own.end).toFixed(2)}%;--c:${b.color}" data-b="${b.id}" data-i="own"></span>` : "") + pr.map((p, i) => {
+      const a = pct(p.a), z = pct(p.b == null ? (own ? own.end : end) : p.b), away = (ts[i] || {}).sh === "down";
+      return `<span class="bar${p.b == null ? " open" : ""}${away ? " away" : ""}" style="left:${a.toFixed(2)}%;width:${Math.max(z - a, 0.8).toFixed(2)}%;--c:${b.color}" data-b="${b.id}" data-i="${i}"></span>`;
     }).join("");
     const pay = payOf(d, b.id);
     let payHTML;
@@ -618,18 +647,22 @@ function lanesHTML(d) {
 }
 
 /* A trade in dollars (owner 12-03: the tips said who bought and sold, not how much). An option contract is 100
-   shares, so 1 put at $10.20 cost $1,020. The fee is what is left between the two amounts and the result. */
+   shares, so 1 put at $10.20 cost $1,020. Joseph trades plain shares: he buys extra and sells it again, or ("down")
+   sells shares he owns and buys them back. The fee is what is left between the two amounts and the result. */
 const usd = v => money(v, { sign: false, cents: Math.abs(v - Math.round(v)) < 0.005 ? false : undefined });
 function deal(t) {
   if (!t || !t.n || t.in == null) return null;
   const w = t.what || "", kind = /\bput\b/i.test(w) ? "put" : /\bcall\b/i.test(w) ? "call" : "contract";
-  const cost = t.n * t.in * 100, sold = t.out != null ? t.n * t.out * 100 : null;
-  const fee = sold != null && t.pnl != null ? Math.round((sold - cost - t.pnl) * 100) / 100 : 0;
-  return { count: plural(t.n, kind), cost, sold, fee: fee >= 0.01 ? fee : 0 };
+  const per = t.sh ? 1 : 100, away = t.sh === "down", first = t.n * t.in * per, last = t.out != null ? t.n * t.out * per : null;
+  const fee = last != null && t.pnl != null ? Math.round(((away ? first - last : last - first) - t.pnl) * 100) / 100 : 0;
+  return { count: t.sh ? fix2(t.n) + " shares" : plural(t.n, kind), first, last, fee: fee >= 0.01 ? fee : 0, away,
+    did: away ? ["sold", "bought back"] : ["bought", "sold"] };
 }
 const feeNote = x => (x && x.fee ? ` <span class="t">after ${money(x.fee, { sign: false })} fee</span>` : "");
 /* The trade a buy or sell dot belongs to (the same order as pairsFor and the lane bars). */
 function tradeOf(d, mk) {
+  if (mk.own) return null;
+  if (mk.t != null) return tradesOf(d, mk.b)[mk.t] || null;
   const i = pairsFor(d, mk.b).findIndex(p => (mk.k === "sell" ? p.b : p.a) === mk.m);
   return i < 0 ? null : tradesOf(d, mk.b)[i] || null;
 }
@@ -641,11 +674,12 @@ function candleTip(G, i) {
     for (const mk of q.bots) {
       const b = botById(mk.b);
       if (!b) continue;
-      const t = tradeOf(G.d, mk), x = deal(t);
-      h += `<div>${sell ? "▼" : "▲"} <span class="c" style="background:${b.color}"></span>${esc(b.name)} ${sell ? "sold" : "bought"}`;
-      if (x && !sell) h += ` ${esc(x.count)} for ${usd(x.cost)}`;
-      else if (x && x.sold != null) {
-        h += ` ${esc(x.count)} for ${usd(x.sold)}`;
+      const t = tradeOf(G.d, mk), x = deal(t), own = mk.own ? ownOf(G.d, mk.b) : null, end = mk.e != null ? !!mk.e : sell;
+      h += `<div>${sell ? "▼" : "▲"} <span class="c" style="background:${b.color}"></span>${esc(b.name)} ${x ? x.did[+end] : sell ? "sold" : "bought"}`;
+      if (own) h += ` ${fix2(own.n)} shares for ${usd(own.n * own.in)} to keep`;
+      else if (x && !end) h += ` ${esc(x.count)} for ${usd(x.first)}`;
+      else if (x && x.last != null) {
+        h += ` ${esc(x.count)} for ${usd(x.last)}`;
         if (t.pnl != null) h += `<div class="r"><b class="${tone(t.pnl)}">${money(t.pnl)}</b>${feeNote(x)}</div>`;
       }
       h += "</div>";
@@ -654,14 +688,19 @@ function candleTip(G, i) {
   return h;
 }
 function barTip(d, id, i) {
-  const b = botById(id), p = pairsFor(d, id)[i], t = tradesOf(d, id)[i], x = deal(t);
+  const b = botById(id), own = i === "own" ? ownOf(d, id) : null;
   let h = `<span class="c" style="background:${b.color}"></span><b>${esc(b.name)}</b>`;
+  if (own) {
+    const v = own.pnl != null ? own.pnl : own.open;
+    return h + `<br>owns ${fix2(own.n)} shares of QQQ<br>$${fix2(own.in)} → $${fix2(own.out)}<br><b class="${tone(v)}">${money(v)}</b>${own.pnl == null ? " so far" : ""}`;
+  }
+  const p = pairsFor(d, id)[i], t = tradesOf(d, id)[i], x = deal(t);
   if (t && t.what) h += `<br>${esc(t.what)}`;
   if (x) {
     const v = t.pnl != null ? t.pnl : t.open;
-    h += `<br>▲ ${p ? clock(p.a, d.az) + " · " : ""}bought ${esc(x.count)} for ${usd(x.cost)}`;
-    if (x.sold != null) h += `<br>▼ ${p && p.b != null ? clock(p.b, d.az) + " · " : ""}sold for ${usd(x.sold)}`;
-    else h += `<br>📌 holding`;
+    h += `<br>${x.away ? "▼" : "▲"} ${p ? clock(p.a, d.az) + " · " : ""}${x.did[0]} ${esc(x.count)} for ${usd(x.first)}`;
+    if (x.last != null) h += `<br>${x.away ? "▲" : "▼"} ${p && p.b != null ? clock(p.b, d.az) + " · " : ""}${x.did[1]} for ${usd(x.last)}`;
+    else h += x.away ? `<br>📌 still out` : `<br>📌 holding`;
     if (v != null) h += `<br><b class="${tone(v)}">${money(v)}</b>${t.pnl == null ? " so far" : feeNote(x)}`;
     return h;
   }
@@ -688,7 +727,7 @@ function setupBoardHover() {
     const bar = e.target.closest ? e.target.closest(".bar") : null;
     let html, xl;
     if (bar) {
-      html = barTip(G.d, bar.dataset.b, +bar.dataset.i);
+      html = barTip(G.d, bar.dataset.b, bar.dataset.i === "own" ? "own" : +bar.dataset.i);
       xl = px;
     } else {
       const m = OPEN + ((px - G.g.gl) / G.g.pw) * (CLOSE - OPEN);
@@ -744,12 +783,17 @@ function renderBots() {
       today = `<span class="chip now">📅 ${esc(last.label)} · ${k === "trade" && p.v != null ? `<b class="${tone(p.v)}">${money(p.v)}</b>` : esc(laneNote(last, b))}</span>`;
     }
     const acct = b.account ? `<span class="chip">🏦 ${money(b.account, { sign: false, cents: false })} → <b>${money(b.balance, { sign: false })}</b></span>` : "";
-    const bt = b.bt ? `<span class="chip" title="backtest Jan 2024 – Oct 2026 · worst drop ${esc(money(b.bt.drop, { cents: false }))} · ${esc(b.bt.won)}% won">🧪 backtest <b>${money(b.bt.usd, { cents: false })}</b></span>` : "";
+    const whole = v => money(v, { sign: false, cents: false });
+    const bt = !b.bt ? "" : b.bt.end                     // Joseph: an account that grew, beside the same money in QQQ alone
+      ? `<span class="chip" title="backtest ${esc(b.bt.years)}, gains left in · worst drop ${esc(b.bt.drop)}% · just holding QQQ: ${esc(whole(b.bt.qqq))}">🧪 backtest ${whole(b.bt.start)} → <b>${whole(b.bt.end)}</b></span>`
+      : `<span class="chip" title="backtest Jan 2024 – Oct 2026 · worst drop ${esc(money(b.bt.drop, { cents: false }))} · ${esc(b.bt.won)}% won">🧪 backtest <b>${money(b.bt.usd, { cents: false })}</b></span>`;
+    const just = b.just != null ? `<span class="chip" title="the same $10,000 in QQQ, no trades">🆚 only QQQ would be <b>${money(b.just)}</b></span>` : "";
+    const rep = b.replayed ? `<span class="chip" title="worked out afterwards from real prices">⏪ replayed until ${esc(b.replayed)}</span>` : "";
     return `<article class="bcard sticker pop rise" id="bot-${b.id}" style="--i:${i};--c:${b.color}">
       <div class="bcard-bot">${robot(b, dayMood(b, last))}</div>
       <h3>${esc(b.name)}</h3><span class="role">${esc(b.role)}</span>
       <div class="bnum"><b class="${tone(b.total)}">${money(b.total)}</b><span>since ${esc(y.since)}</span></div>
-      <div class="bchips"><span class="chip">🎟️ ${plural(b.trades, "trade")} · ${b.wins} won</span>${acct}${bt}${today}</div>
+      <div class="bchips"><span class="chip">🎟️ ${plural(b.trades, "trade")} · ${b.wins} won</span>${acct}${just}${bt}${rep}${today}</div>
     </article>`;
   }).join("");
   $("#bots").innerHTML = `<div class="sec-head"><span class="sec-icon" aria-hidden="true">🤖</span><h2 id="h-bots">The bots</h2></div><div class="bot-grid">${cards}</div>`;

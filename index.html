@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="app-version" content="5">
+<meta name="app-version" content="6">
 <title>Arcane Bot Yard</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -211,6 +211,7 @@ section[id]{scroll-margin-top:84px}
 .who-bar i{position:absolute;top:1px;bottom:1px;background:var(--c);border:2px solid var(--line);border-radius:7px;min-width:4px;transform-origin:var(--o,left) center;animation:grow .9s var(--spring) backwards}
 .who-bar s{position:absolute;top:-3px;bottom:-3px;width:2.5px;margin-left:-1px;background:var(--line);border-radius:2px}
 @keyframes grow{from{transform:scaleX(0)}}
+.who-left{padding:8px 6px 4px;font-size:12.5px;font-weight:800;color:var(--ink-soft)}
 .who-total{grid-area:total;text-align:right;font-family:var(--font-display);font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:640px){
   .who-row{grid-template-columns:38px minmax(0,1fr) auto;grid-template-areas:"av main total" "av bar bar";column-gap:10px}
@@ -296,6 +297,9 @@ section[id]{scroll-margin-top:84px}
 .track::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--grid);border-radius:1px}
 .bar{position:absolute;top:4px;height:18px;border-radius:9px;background:var(--c);border:2px solid var(--line);min-width:12px;cursor:pointer;transition:transform .2s var(--spring);transform-origin:left center;animation:grow .7s var(--spring) backwards}
 .bar:hover{transform:scaleY(1.2)}
+.bar.own{top:9px;height:8px;border-radius:4px;border-width:1.5px;background:color-mix(in srgb,var(--c) 55%,var(--paper))}
+.bar.own:hover{transform:none}
+.bar.away{background:repeating-linear-gradient(-45deg,var(--paper) 0 4px,var(--c) 4px 8px)}
 .bar.open::after{content:"";position:absolute;right:-7px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--mint);border:2px solid var(--line);animation:pulse 1.8s ease-out infinite}
 .note{position:absolute;left:6px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:800;color:var(--ink-soft);white-space:nowrap;background:var(--paper);border:1.5px solid var(--grid);padding:0 9px;border-radius:999px;line-height:20px;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}
 .pay{text-align:right;padding-right:10px;font-family:var(--font-display);font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
@@ -309,6 +313,8 @@ section[id]{scroll-margin-top:84px}
 .k-buy{width:15px;height:15px;border-radius:50%;background:var(--blue);border:2px solid var(--line)}
 .k-sell{width:15px;height:15px;border-radius:50%;background:var(--paper);border:3px solid var(--blue)}
 .k-hold{width:24px;height:10px;border-radius:5px;background:var(--blue);border:2px solid var(--line)}
+.k-own{width:24px;height:7px;border-radius:4px;background:color-mix(in srgb,var(--c) 55%,var(--paper));border:1.5px solid var(--line)}
+.k-out{width:24px;height:10px;border-radius:5px;background:repeating-linear-gradient(-45deg,var(--paper) 0 3px,var(--c) 3px 6px);border:2px solid var(--line)}
 .xhair{position:absolute;width:0;border-left:2px dashed var(--ink-soft);pointer-events:none;z-index:2}
 .tip{position:absolute;z-index:5;pointer-events:none;background:var(--paper);border:2.5px solid var(--line);border-radius:14px;box-shadow:3px 3px 0 var(--line);padding:8px 11px;font-size:13px;line-height:1.4;width:max-content;max-width:290px}
 .tip b{font-family:var(--font-display);font-weight:600;font-size:14px}
@@ -418,6 +424,6 @@ section[id]{scroll-margin-top:84px}
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p class="loading">This page needs JavaScript.</p></noscript>
-<script src="app.js?v=5" defer></script>
+<script src="app.js?v=6" defer></script>
 </body>
 </html>

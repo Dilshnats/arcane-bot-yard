@@ -1,6 +1,7 @@
 "use strict";
 /* Arcane Bot Yard: draws window.YARD from data/yard.js, which the yard's exporter writes. Practice money only.
-   The page reads nothing but this site's own files: version.json (checked every minute) and data/yard.js. */
+   The page reads nothing but this site's own files: version.json (checked every minute) and data/yard.js; the practice
+   game (play.js, its own section) also reads data/practice.js. */
 
 const ORDER = ["abraham", "isaac", "jacob", "david", "noah", "levi", "joseph"];
 const OPEN = 570, CLOSE = 960;                 // 9:30 AM and 4:00 PM New York time, in minutes after midnight
@@ -879,7 +880,7 @@ function watchNav() {
   const io = new IntersectionObserver(es => {
     es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.dataset.s === e.target.id)); });
   }, { rootMargin: "-40% 0px -55% 0px" });
-  ["vault", "days", "bots", "lab"].forEach(id => io.observe(document.getElementById(id)));
+  ["vault", "play", "days", "bots", "lab"].forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
 }
 
 /* ---------------------------------------------------------------- data + updates */

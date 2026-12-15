@@ -637,7 +637,9 @@ function lanesHTML(d) {
     }).join("");
     const pay = payOf(d, b.id);
     let payHTML;
-    if (pay.v == null) payHTML = `<b class="pay none">—</b>`;
+    if (pay.v == null) payHTML = d.live   // owner 12-15: a dash read as "not telling me": say $0 until a bot trades
+      ? `<b class="pay flat">$0<small>${(b.now || {}).kind === "done" ? "no trade" : "no trade yet"}</small></b>`
+      : `<b class="pay none">—</b>`;
     else if (!d.live && k !== "trade" && Math.abs(pay.v) < 0.005) payHTML = `<b class="pay flat">$0</b>`;
     else payHTML = `<b class="pay ${tone(pay.v)}">${money(pay.v)}${pay.open ? "<small>open</small>" : ""}</b>`;
     return `<button type="button" class="lane ${esc(cls)}" data-b="${esc(b.id)}" aria-pressed="${S.dbot === b.id}" style="--c:${b.color}" aria-label="${esc(b.name)}: ${esc(pay.v == null ? laneNote(d, b) : money(pay.v))}">` +
